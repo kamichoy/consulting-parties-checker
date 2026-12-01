@@ -1341,7 +1341,7 @@ const CONSULTING_PARTIES_DATA = {
           "(812) 988-2899"
         ],
         "email": "director.bchs57@gmail.com",
-        "website": "http://www.browncountyhistorycenter.org/?fbclid=IwAR1OnSxm2J4Qg8FtdgLtZtDwl00SdLYps6YnEBde34r54KGWOpYLvqI2Kms",
+        "website": "http://www.browncountyhistorycenter.org",
         "sources": [
           "ihs"
         ]
