@@ -1211,12 +1211,11 @@ const CONSULTING_PARTIES_DATA = {
       {
         "name": "Boone County Historical Society",
         "lines": [
-          "Mailing: P.O. Box 141",
-          "Cragun House: 404 W. Main St.",
+          "P.O. Box 141",
           "Lebanon, IN 46052",
           "(765) 483-9414"
         ],
-        "email": "cragunhouse@mymetronet.net",
+        "email": "boonecountyinhistorical@gmail.com",
         "website": "http://www.boonecountyhistorical.org",
         "sources": [
           "ihs"
