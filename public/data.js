@@ -6624,9 +6624,9 @@ const CONSULTING_PARTIES_DATA = {
       {
         "name": "Jackson County Historian",
         "lines": [
-          "VACANT"
+          "Bill Day"
         ],
-        "email": "",
+        "email": "bdday2@frontier.com",
         "website": "",
         "sources": [
           "ihs"
