@@ -6639,10 +6639,10 @@ const CONSULTING_PARTIES_DATA = {
           "Brownstown, IN 47220",
           "(812) 358-2118"
         ],
-        "email": "jchc@frontier.com",
+        "email": "jchc47220@gmail.com",
         "website": "https://www.facebook.com/profile.php?id=100066854649810",
         "sources": [
-          "ihs"
+          "Other"
         ]
       }
     ],
