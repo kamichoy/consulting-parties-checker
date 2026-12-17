@@ -1684,14 +1684,14 @@ const CONSULTING_PARTIES_DATA = {
       {
         "name": "Cass County Historical Society",
         "lines": [
-          "Michael Stajduharm, President",
+          "Jill Snyder, Research & Museum Services",
           "421 East Broadway",
           "Logansport, IN 46947",
           "Phone: 574-753-3866",
           "421 E. Broadway"
         ],
-        "email": "cchistoricalsoc@cqc.com",
-        "website": "http://www.casshistory.com",
+        "email": "info@casscountyhistory.org",
+        "website": "https://www.casscountyhistory.org/",
         "sources": [
           "landmarks",
           "ihs"
