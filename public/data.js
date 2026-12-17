@@ -1693,8 +1693,7 @@ const CONSULTING_PARTIES_DATA = {
         "email": "info@casscountyhistory.org",
         "website": "https://www.casscountyhistory.org/",
         "sources": [
-          "landmarks",
-          "ihs"
+          "other"
         ]
       },
       {
