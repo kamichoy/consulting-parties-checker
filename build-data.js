@@ -7,9 +7,17 @@
 // Output: public/data.js (a plain JS file defining CONSULTING_PARTIES_DATA, loaded via
 // <script src="data.js">) so index.html works from a double-clicked file://
 // URL with no local server and no fetch()/CORS issues.
+//
+// Hand-verified fixes live in corrections.json and are applied on top of the
+// scraped data. `node build-data.js --corrections-only` applies them to the
+// existing data.js without re-scraping anything.
 const axios = require('axios');
 const cheerio = require('cheerio');
 const fs = require('fs');
+const path = require('path');
+
+const DATA_FILE = path.join(__dirname, 'public', 'data.js');
+const CORRECTIONS_FILE = path.join(__dirname, 'corrections.json');
 
 // A browser-like UA is required for indianahistory.org (bare "Mozilla/5.0" gets a 403).
 const UA = { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36' } };
@@ -82,7 +90,8 @@ function decodeHtml(fragment) {
 function chunkToOrg(chunkHtml) {
     let html = chunkHtml;
     const nameMatch = html.match(/<strong>([\s\S]*?)<\/strong>/i);
-    const name = nameMatch ? decodeHtml(nameMatch[1]) : null;
+    // A <br> inside the name is a word break ("Association<br>The Museum").
+    const name = nameMatch ? decodeHtml(nameMatch[1].replace(/<br\s*\/?>/gi, ' ')) : null;
     html = html.replace(/<strong>[\s\S]*?<\/strong>/i, '');
 
     // Single pass over every <a>, keyed off its href regardless of attribute
@@ -135,6 +144,15 @@ async function getOrgs(slug, nonce) {
         .map(o => ({ ...o, source: 'landmarks' }));
 }
 
+// A site redesign makes the selectors match nothing without any request
+// failing, which would silently blank out that source. Stop instead. The
+// minimums sit well below the normal counts (noted at each call).
+function requireCount(label, count, min) {
+    if (count < min) {
+        throw new Error(`only ${count} ${label} found (expected at least ${min}). The site's layout has probably changed; public/data.js was NOT overwritten.`);
+    }
+}
+
 // indianahistory.org lists every county on a single static page (an accordion),
 // so this is one request instead of 92.
 async function getHistoricalSocietyOrgs() {
@@ -144,19 +162,21 @@ async function getHistoricalSocietyOrgs() {
     );
     const $ = cheerio.load(data);
     const byCounty = {};
-    $('.intAccBlock').each((_, block) => {
+    $('div:has(> h3 > button[aria-controls^="accordion-"])').each((_, block) => {
         const $block = $(block);
-        let countyName = $block.find('.intAccLabel').first().text().replace(/\s*County\s*$/i, '').trim();
+        let countyName = $block.find('h3 > button').first().text().replace(/\s*County\s*$/i, '').trim();
         if (/^la\s*porte$/i.test(countyName)) countyName = 'LaPorte';
         const slug = slugify(countyName);
 
         const orgs = [];
-        $block.find('.intAccSlideUpWrap > p').each((__, p) => {
+        $block.find('.rich-text > p').each((__, p) => {
             const org = chunkToOrg($(p).html() || '');
             if (org.name && org.name !== 'Unknown') orgs.push({ ...org, source: 'ihs' });
         });
         byCounty[slug] = orgs;
     });
+    requireCount('Indiana Historical Society counties', COUNTIES.filter(([slug]) => byCounty[slug]).length, COUNTIES.length);
+    requireCount('Indiana Historical Society listings', Object.values(byCounty).flat().length, 250); // normally ~330
     return byCounty;
 }
 
@@ -334,10 +354,65 @@ async function getNathpo(page) {
     };
 }
 
+// Overwrites fields of individual orgs with the hand-verified values in
+// corrections.json. "replaces" holds what the sources said when the correction
+// was made: if a source now says something else, the correction still wins but
+// is flagged for another look, since the source may have caught up or moved on.
+function applyCorrections(counties) {
+    const corrections = JSON.parse(fs.readFileSync(CORRECTIONS_FILE, 'utf8'));
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const problems = [];
+    for (const c of corrections) {
+        const label = `${c.county} / ${c.org}`;
+        const county = counties[c.county];
+        const org = county && county.orgs.find(o => normalizeOrgName(o.name) === normalizeOrgName(c.org));
+        if (!org) {
+            problems.push(`${label}: ${county ? 'no organization with this name' : 'unknown county'}`);
+            continue;
+        }
+        for (const [field, value] of Object.entries(c.set)) {
+            if (!['lines', 'email', 'website', 'sources'].includes(field)) {
+                problems.push(`${label}: unknown field "${field}"`);
+                continue;
+            }
+            const before = (c.replaces || {})[field];
+            if (before !== undefined && !same(org[field], before) && !same(org[field], value)) {
+                console.log(`  CHECK: ${label}: the source's ${field} changed since this correction. Source now: ${JSON.stringify(org[field])}; keeping: ${JSON.stringify(value)}`);
+            }
+            org[field] = value;
+        }
+    }
+    // Skipping a correction would quietly bring the outdated contact back.
+    if (problems.length) {
+        throw new Error(`corrections.json could not be applied; public/data.js was NOT overwritten:\n  ${problems.join('\n  ')}`);
+    }
+    console.log(`Applied ${corrections.length} corrections from corrections.json.`);
+}
+
+function writeData(counties, nathpo, updated) {
+    const out = `// Auto-generated by build-data.js. Do not edit by hand — put fixes in corrections.json instead.\nconst CONSULTING_PARTIES_DATA = ${JSON.stringify(counties, null, 2)};\n` +
+        `// THPO contacts from NATHPO, keyed by TDAT tribe name.\nconst NATHPO_THPOS = ${JSON.stringify(nathpo, null, 2)};\n` +
+        `// Local date of this build, shown as "Last updated" on the page.\nconst DATA_UPDATED = ${JSON.stringify(updated)};\n`;
+    fs.writeFileSync(DATA_FILE, out);
+    console.log('\nWrote public/data.js');
+}
+
+// Keeps the existing build date, since nothing was re-scraped.
+function applyCorrectionsOnly() {
+    const { counties, nathpo, updated } = new Function(
+        `${fs.readFileSync(DATA_FILE, 'utf8')}\nreturn { counties: CONSULTING_PARTIES_DATA, nathpo: NATHPO_THPOS, updated: DATA_UPDATED };`
+    )();
+    applyCorrections(counties);
+    writeData(counties, nathpo, updated);
+}
+
 (async () => {
+    if (process.argv.includes('--corrections-only')) return applyCorrectionsOnly();
+
     console.log('Fetching HUD tribal contact data for Indiana...');
     const tribes = await getTribes();
     console.log(`  -> ${Object.values(tribes).reduce((n, a) => n + a.length, 0)} tribal contacts across ${Object.keys(tribes).length} counties`);
+    requireCount('HUD tribal contacts', Object.values(tribes).flat().length, 600); // normally ~900
 
     console.log('Fetching Indiana Historical Society county listings...');
     const ihsOrgs = await getHistoricalSocietyOrgs();
@@ -411,11 +486,12 @@ async function getNathpo(page) {
         process.exit(1);
     }
 
-    const out = `// Auto-generated by build-data.js. Do not edit by hand — re-run the script instead.\nconst CONSULTING_PARTIES_DATA = ${JSON.stringify(result, null, 2)};\n` +
-        `// THPO contacts from NATHPO, keyed by TDAT tribe name.\nconst NATHPO_THPOS = ${JSON.stringify(nathpo, null, 2)};\n` +
-        `// Local date of this build, shown as "Last updated" on the page.\nconst DATA_UPDATED = ${JSON.stringify(localDate())};\n`;
-    fs.writeFileSync('public/data.js', out);
-    console.log('\nWrote public/data.js');
+    const all = Object.values(result);
+    requireCount('Indiana Landmarks directory listings', all.flatMap(c => c.orgs).filter(o => o.sources.includes('landmarks')).length, 190); // normally ~255
+    requireCount('Indiana Landmarks regional offices', all.filter(c => c.office).length, COUNTIES.length);
+
+    applyCorrections(result);
+    writeData(result, nathpo, localDate());
 })().catch(e => {
     console.error('FATAL:', e);
     process.exit(1);

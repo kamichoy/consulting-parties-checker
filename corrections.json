@@ -1,0 +1,103 @@
+[
+  {
+    "county": "boone",
+    "org": "Boone County Historical Society",
+    "corrected": "2026-12-04",
+    "set": {
+      "lines": [
+        "P.O. Box 141",
+        "Lebanon, IN 46052",
+        "(765) 483-9414"
+      ],
+      "email": "boonecountyinhistorical@gmail.com"
+    },
+    "replaces": {
+      "lines": [
+        "Mailing: P.O. Box 141",
+        "Cragun House: 404 W. Main St.",
+        "Lebanon, IN 46052",
+        "(765) 483-9414"
+      ],
+      "email": "cragunhouse@mymetronet.net"
+    }
+  },
+  {
+    "county": "brown",
+    "org": "Brown County Historical Society",
+    "corrected": "2026-12-01",
+    "set": {
+      "website": "http://www.browncountyhistorycenter.org"
+    },
+    "replaces": {
+      "website": "http://www.browncountyhistorycenter.org/?fbclid=IwAR1OnSxm2J4Qg8FtdgLtZtDwl00SdLYps6YnEBde34r54KGWOpYLvqI2Kms"
+    }
+  },
+  {
+    "county": "cass",
+    "org": "Cass County Historical Society",
+    "corrected": "2026-12-17",
+    "set": {
+      "lines": [
+        "Jill Snyder, Research & Museum Services",
+        "421 East Broadway",
+        "Logansport, IN 46947",
+        "Phone: 574-753-3866",
+        "421 E. Broadway"
+      ],
+      "email": "info@casscountyhistory.org",
+      "website": "https://www.casscountyhistory.org/",
+      "sources": [
+        "other"
+      ]
+    },
+    "replaces": {
+      "lines": [
+        "Michael Stajduharm, President",
+        "421 East Broadway",
+        "Logansport, IN 46947",
+        "Phone: 574-753-3866",
+        "421 E. Broadway"
+      ],
+      "email": "cchistoricalsoc@cqc.com",
+      "website": "http://www.casshistory.com",
+      "sources": [
+        "landmarks",
+        "ihs"
+      ]
+    }
+  },
+  {
+    "county": "jackson",
+    "org": "Jackson County Historian",
+    "corrected": "2026-12-07",
+    "set": {
+      "lines": [
+        "Bill Day"
+      ],
+      "email": "bdday2@frontier.com"
+    },
+    "replaces": {
+      "lines": [
+        "VACANT"
+      ],
+      "email": ""
+    }
+  },
+  {
+    "county": "jackson",
+    "org": "Jackson County History Center",
+    "corrected": "2026-12-07",
+    "set": {
+      "email": "jchc47220@gmail.com",
+      "sources": [
+        "Other"
+      ]
+    },
+    "replaces": {
+      "email": "jchc@frontier.com",
+      "sources": [
+        "ihs"
+      ]
+    }
+  }
+]
